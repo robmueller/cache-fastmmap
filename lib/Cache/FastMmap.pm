@@ -783,8 +783,17 @@ sub new {
   #  TOMBSTONES AND MODSEQS)
   $Self->{tombstone_expire_time} = parse_expire_time($Args{tombstone_expire_time});
 
-  # Function rounds to the nearest power of 2
-  sub RoundPow2 { return int(2 ** int(log($_[0])/log(2)) + 0.1); }
+  # Round down without logarithms, which can underestimate exact powers
+  # of two (e.g. 4096 on a quadmath perl).
+  sub RoundPow2 {
+    my $size = int(shift);
+    my $power = 1;
+    while ($size > 1) {
+      $size >>= 1;
+      $power <<= 1;
+    }
+    return $power;
+  }
 
   # Work out cache size
   my ($cache_size, $num_pages, $page_size);
